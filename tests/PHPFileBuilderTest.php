@@ -781,7 +781,6 @@ class PHPFileBuilderTest extends TestCase
             ->save();
     }
 
-<<<<<<< ours
     public function testRemoveClassAttributeNotClass(): void
     {
         $file = $this->generateOriginalStructurePath('interface.php');
@@ -825,6 +824,7 @@ class PHPFileBuilderTest extends TestCase
     public function testRemoveClassAttributeMultipleSameNameAttributes(): void
     {
         $file = $this->generateOriginalStructurePath('class_with_multiple_same_attributes.php');
+
         $this->mockNativeFunction(
             'RonasIT\Larabuilder\Builders',
             $this->callFilePutContent($file, 'class_without_attributes.php'),
@@ -846,6 +846,34 @@ class PHPFileBuilderTest extends TestCase
 
         new PHPFileBuilder($file)
             ->removeClassAttribute('NonExistentAttribute')
+            ->save();
+    }
+
+    public function testRemoveClassAttributeByFullyQualifiedName(): void
+    {
+        $file = $this->generateOriginalStructurePath('class_with_qualified_attributes.php');
+
+        $this->mockNativeFunction(
+            'RonasIT\Larabuilder\Builders',
+            $this->callFilePutContent($file, 'class_without_attributes.php'),
+        );
+
+        new PHPFileBuilder($file)
+            ->removeClassAttribute('App\MyAttribute')
+            ->save();
+    }
+
+    public function testRemoveClassAttributeSkipsAnonymousClass(): void
+    {
+        $file = $this->generateOriginalStructurePath('class_with_anonymous_class_attribute.php');
+
+        $this->mockNativeFunction(
+            'RonasIT\Larabuilder\Builders',
+            $this->callFilePutContent($file, 'class_with_anonymous_class_attribute_unchanged.php'),
+        );
+
+        new PHPFileBuilder($file)
+            ->removeClassAttribute('MyAttribute')
             ->save();
     }
 

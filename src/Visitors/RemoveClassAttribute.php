@@ -13,15 +13,19 @@ class RemoveClassAttribute extends AbstractNodeVisitor
         Class_::class,
     ];
 
-    public function __construct(
-        protected string $attributeName,
-    ) {
+    protected string $attributeName;
+
+    public function __construct(string $attributeName)
+    {
+        $this->attributeName = strtolower(class_basename($attributeName));
     }
 
     protected function modify(Node $node): Node
     {
         /** @var Class_ $node */
-        $this->removeMatchingAttributes($node);
+        if (!$node->isAnonymous()) {
+            $this->removeMatchingAttributes($node);
+        }
 
         return $node;
     }
@@ -33,7 +37,7 @@ class RemoveClassAttribute extends AbstractNodeVisitor
                 continue;
             }
 
-            $attrGroup->attrs = array_filter($attrGroup->attrs, fn (Attribute $attr) => $attr->name->name !== $this->attributeName);
+            $attrGroup->attrs = array_filter($attrGroup->attrs, fn (Attribute $attr) => strtolower($attr->name->getLast()) !== $this->attributeName);
 
             // Replace with Nop to avoid leftover `#[]` and preserve original blank lines (full removal shifts token offsets in Printer)
             if (empty($attrGroup->attrs)) {
