@@ -1,14 +1,11 @@
 <?php
 
-namespace RonasIT\Larabuilder\Tests\Support;
-
 use App\MyAttribute;
+use Illuminate\Database\Migrations\Migration;
 
-class SomeClass
+return new #[MyAttribute] class extends Migration
 {
-    public function someMethod()
+    public function up(): void
     {
-        return new #[MyAttribute] class {
-        };
     }
-}
+};

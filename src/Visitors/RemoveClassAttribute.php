@@ -23,9 +23,7 @@ class RemoveClassAttribute extends AbstractNodeVisitor
     protected function modify(Node $node): Node
     {
         /** @var Class_ $node */
-        if (!$node->isAnonymous()) {
-            $this->removeMatchingAttributes($node);
-        }
+        $this->removeMatchingAttributes($node);
 
         return $node;
     }
@@ -39,9 +37,14 @@ class RemoveClassAttribute extends AbstractNodeVisitor
 
             $attrGroup->attrs = array_filter($attrGroup->attrs, fn (Attribute $attr) => strtolower($attr->name->getLast()) !== $this->attributeName);
 
-            // Replace with Nop to avoid leftover `#[]` and preserve original blank lines (full removal shifts token offsets in Printer)
             if (empty($attrGroup->attrs)) {
-                $node->attrGroups[$key] = new Nop();
+                // Nop avoids leftover `#[]` and keeps original blank lines in a named class (full removal shifts token offsets in Printer),
+                // but leaves a double space in `new  class`
+                if ($node->isAnonymous()) {
+                    unset($node->attrGroups[$key]);
+                } else {
+                    $node->attrGroups[$key] = new Nop();
+                }
             }
         }
     }

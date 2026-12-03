@@ -863,13 +863,13 @@ class PHPFileBuilderTest extends TestCase
             ->save();
     }
 
-    public function testRemoveClassAttributeSkipsAnonymousClass(): void
+    public function testRemoveClassAttributeFromAnonymousClass(): void
     {
         $file = $this->generateOriginalStructurePath('class_with_anonymous_class_attribute.php');
 
         $this->mockNativeFunction(
             'RonasIT\Larabuilder\Builders',
-            $this->callFilePutContent($file, 'class_with_anonymous_class_attribute_unchanged.php'),
+            $this->callFilePutContent($file, 'anonymous_class_without_attribute.php'),
         );
 
         new PHPFileBuilder($file)
