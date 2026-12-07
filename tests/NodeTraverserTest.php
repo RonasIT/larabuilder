@@ -4,6 +4,9 @@ namespace RonasIT\Larabuilder\Tests;
 
 use RonasIT\Larabuilder\Enums\StatementAttributeEnum;
 use RonasIT\Larabuilder\Tests\Support\Traits\NodeTraverserTestTrait;
+use RonasIT\Larabuilder\Tests\Support\Visitors\EmptyVisitor;
+use RonasIT\Larabuilder\Tests\Support\Visitors\NeedsParentVisitor;
+use RonasIT\Larabuilder\Tests\Support\Visitors\RemoveMethodVisitor;
 
 class NodeTraverserTest extends TestCase
 {
@@ -14,7 +17,7 @@ class NodeTraverserTest extends TestCase
     public function testParentsAreNotLinkedWithoutContract(): void
     {
         $oldTree = $this->parse(self::CODE);
-        $newTree = $this->makeTraverser($this->makeVisitor())->traverse($oldTree);
+        $newTree = $this->makeTraverser(new EmptyVisitor())->traverse($oldTree);
 
         $this->assertSame(0, $this->countNodesWithParent($oldTree));
         $this->assertSame(0, $this->countNodesWithParent($newTree));
@@ -23,7 +26,7 @@ class NodeTraverserTest extends TestCase
     public function testParentsAreLinkedInNewTreeOnly(): void
     {
         $oldTree = $this->parse(self::CODE);
-        $newTree = $this->makeTraverser($this->makeVisitorWithContract())->traverse($oldTree);
+        $newTree = $this->makeTraverser(new NeedsParentVisitor())->traverse($oldTree);
 
         $newNodes = $this->findNodes($newTree);
 
@@ -42,7 +45,7 @@ class NodeTraverserTest extends TestCase
 
     public function testParentsAreLinkedAfterRemovingNodeByAnotherVisitor(): void
     {
-        $newTree = $this->makeTraverser($this->makeMethodRemovingVisitor('bar'))->traverse($this->parse(self::CODE));
+        $newTree = $this->makeTraverser(new RemoveMethodVisitor('bar'))->traverse($this->parse(self::CODE));
 
         $classNode = $newTree[0];
 
@@ -54,7 +57,7 @@ class NodeTraverserTest extends TestCase
 
     public function testTraverseKeepsVisitors(): void
     {
-        $traverser = $this->makeTraverser($this->makeVisitorWithContract());
+        $traverser = $this->makeTraverser(new NeedsParentVisitor());
 
         $traverser->traverse($this->parse(self::CODE));
 
