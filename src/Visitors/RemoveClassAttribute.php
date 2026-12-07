@@ -28,9 +28,9 @@ class RemoveClassAttribute extends AbstractNodeVisitor implements NeedsParentNod
     public function leaveNode(Node $node): Node|int
     {
         if ($node instanceof AttributeGroup && empty($node->attrs)) {
-            $class = $this->getParentClass($node);
+            $class = $node->getAttribute(StatementAttributeEnum::Parent->value);
 
-            if (!is_null($class)) {
+            if ($class instanceof Class_) {
                 // Nop keeps original blank lines in a named class (full removal shifts token offsets in Printer),
                 // but leaves a double space in `new  class`
                 return ($class->isAnonymous()) ? NodeVisitor::REMOVE_NODE : new Nop();
@@ -50,14 +50,8 @@ class RemoveClassAttribute extends AbstractNodeVisitor implements NeedsParentNod
     protected function isClassAttribute(Attribute $attribute): bool
     {
         $group = $attribute->getAttribute(StatementAttributeEnum::Parent->value);
-
-        return !is_null($this->getParentClass($group));
-    }
-
-    protected function getParentClass(?AttributeGroup $group): ?Class_
-    {
         $parent = $group?->getAttribute(StatementAttributeEnum::Parent->value);
 
-        return ($parent instanceof Class_) ? $parent : null;
+        return $parent instanceof Class_;
     }
 }
