@@ -44,7 +44,8 @@ For modifying classes, traits, enums, etc. The base class handles:
 
 - **`UpdateNodeContract`** — The visitor can update an existing node. Requires `shouldUpdateNode(Node): bool` and `updateNode(Node): void`. The base class iterates over child statements and calls `updateNode()` on the first match.
 - **`InsertNodeContract`** — The visitor inserts a single node. Requires `shouldInsertNode(array $stmts): bool` and `getInsertableNode(): Node`. `shouldInsertNode()` receives the sibling statements and decides whether the node should be inserted at all (e.g. returns `false` when an equal node already exists). The base class handles positioning (via `NodeInserter`) and empty line insertion.
-- **`RemoveNodeContract`** — The visitor can remove an existing node. Requires `shouldRemoveNode(Node): bool`. The base class iterates over child statements and removes the first matching node.
+- **`RemoveNodeContract`** — The visitor can remove an existing node. Requires `shouldRemoveNode(Node): bool`. The base `leaveNode()` asks it for every node of the tree and removes each matching one.
+- **`NeedsParentNodeContract`** — Marker for visitors that read the `parent` attribute of nodes. `NodeTraverser` links parents only when one of its visitors implements it. The attribute is available in `leaveNode()` only, it is still `null` in `enterNode()`.
 
 A visitor may implement both contracts. Update is attempted first — insertion happens only if no existing node matched.
 
@@ -72,6 +73,6 @@ Located in `src/Support/`:
 
 1. Extend `AbstractNodeVisitor`.
 2. Set `$allowedParentNodesTypes` to the node types your visitor targets.
-3. Implement `InsertNodeContract`, `UpdateNodeContract`, `RemoveNodeContract`, or a combination.
+3. Implement `InsertNodeContract`, `UpdateNodeContract`, `RemoveNodeContract`, or a combination. Add `NeedsParentNodeContract` if the visitor reads the `parent` attribute.
 4. Add a corresponding fluent method in `PHPFileBuilder` that creates and registers the visitor.
 5. Add fixture files and a test case.

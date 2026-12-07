@@ -70,8 +70,6 @@ abstract class AbstractNodeVisitor extends NodeVisitorAbstract
                 if ($this->shouldUpdateNode($stmt)) {
                     $this->updateNode($stmt);
 
-                    ParentLinkingVisitor::linkChildren($stmt);
-
                     return $node;
                 }
             }
@@ -95,11 +93,7 @@ abstract class AbstractNodeVisitor extends NodeVisitorAbstract
         if ($this->shouldInsertNode($stmts)) {
             $this->nodeInserter ??= new NodeInserter();
 
-            $newNode = $this->getInsertableNode();
-
-            ParentLinkingVisitor::linkChildren($newNode);
-
-            $this->nodeInserter->insertNode($stmts, $newNode);
+            $this->nodeInserter->insertNode($stmts, $this->getInsertableNode());
         }
     }
 }

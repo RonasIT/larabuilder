@@ -13,7 +13,7 @@ use RonasIT\Larabuilder\NodeTraverser;
 
 class NodeTraverserTest extends TestCase
 {
-    protected const string CODE = '<?php class Foo { public function bar(): int { return 1; } }';
+    protected const string CODE = '<?php class Foo { public function bar(): int { return 1; } public function baz(): int { return 2; } }';
 
     public function testParentsAreNotLinkedWithoutContract(): void
     {
@@ -52,7 +52,7 @@ class NodeTraverserTest extends TestCase
         {
             public function leaveNode(Node $node): ?int
             {
-                return ($node instanceof Node\Stmt\ClassMethod) ? NodeTraverser::REMOVE_NODE : null;
+                return ($node instanceof Node\Stmt\ClassMethod && $node->name->name === 'bar') ? NodeTraverser::REMOVE_NODE : null;
             }
         };
 
@@ -60,9 +60,10 @@ class NodeTraverserTest extends TestCase
 
         $classNode = $newTree[0];
 
-        $this->assertSame([], $classNode->stmts);
+        $this->assertCount(1, $classNode->stmts);
         $this->assertNull($classNode->getAttribute(StatementAttributeEnum::Parent->value));
         $this->assertSame($classNode, $classNode->name->getAttribute(StatementAttributeEnum::Parent->value));
+        $this->assertSame($classNode, $classNode->stmts[0]->getAttribute(StatementAttributeEnum::Parent->value));
     }
 
     public function testTraverseKeepsVisitors(): void
@@ -73,8 +74,11 @@ class NodeTraverserTest extends TestCase
         $traverser->addVisitor(new CloningVisitor());
 
         $traverser->traverse($this->parse());
-        $newTree = $traverser->traverse($this->parse());
 
+        $oldTree = $this->parse();
+        $newTree = $traverser->traverse($oldTree);
+
+        $this->assertSame(0, $this->countNodesWithParent($oldTree));
         $this->assertSame(count($this->findNodes($newTree)) - 1, $this->countNodesWithParent($newTree));
     }
 

@@ -3,8 +3,8 @@
 namespace RonasIT\Larabuilder;
 
 use PhpParser\NodeTraverser as BaseNodeTraverser;
+use PhpParser\NodeVisitor\ParentConnectingVisitor;
 use RonasIT\Larabuilder\Contracts\NeedsParentNodeContract;
-use RonasIT\Larabuilder\Visitors\ParentLinkingVisitor;
 
 class NodeTraverser extends BaseNodeTraverser
 {
@@ -14,7 +14,7 @@ class NodeTraverser extends BaseNodeTraverser
 
         if (array_any($visitors, fn ($visitor) => $visitor instanceof NeedsParentNodeContract)) {
             // First in the list means last to enter (after CloningVisitor) and first to leave after the reverse below
-            array_unshift($this->visitors, new ParentLinkingVisitor());
+            array_unshift($this->visitors, new ParentConnectingVisitor());
         }
 
         // Need to save the order of inserted items the same as the order of added visitors
