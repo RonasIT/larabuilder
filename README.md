@@ -107,6 +107,10 @@ new PHPFileBuilder(app_path('Http/Controllers/UserController.php'))
 
 Remove a method by name from a class, trait, enum, or interface.
 
+#### removeClassAttribute
+
+Remove a [PHP attribute](https://www.php.net/manual/en/language.attributes.overview.php) from the class. The attribute is matched by its short name, case-insensitively, so `MyAttribute`, `App\MyAttribute` and `\App\MyAttribute` all match the same attribute. Throws `InvalidStructureTypeException` if the file contains no class.
+
 ## Special Laravel structure builders
 
 ### Bootstrap app
