@@ -76,3 +76,17 @@ Located in `src/Support/`:
 3. Implement `InsertNodeContract`, `UpdateNodeContract`, `RemoveNodeContract`, or a combination. Add `NeedsParentNodeContract` if the visitor reads the `parent` attribute.
 4. Add a corresponding fluent method in `PHPFileBuilder` that creates and registers the visitor.
 5. Add fixture files and a test case.
+
+## Decisions
+
+### The parent linker leaves first
+
+`NodeTraverser` puts `ParentConnectingVisitor` first in its list before reversing it, so the linker is the last visitor to enter a node and the first to leave it. The linker keeps a stack of the nodes it has entered and pops it in `leaveNode()`. When a visitor returns `NodeVisitor::REMOVE_NODE` from `leaveNode()`, php-parser stops calling `leaveNode()` on the remaining visitors for that node (`break` in `vendor/nikic/php-parser/lib/PhpParser/NodeTraverser.php:244-246`, v5.10). A linker that left after such a visitor would skip its pop, and every node visited afterwards would get a wrong `parent`.
+
+### `parent` is available in `leaveNode()` only
+
+Because the linker enters a node after all other visitors, it sets the node's `parent` attribute after their `enterNode()` has already run. In `enterNode()` the attribute is still `null` (or stale); in `leaveNode()` it is set. Visitors that implement `NeedsParentNodeContract` read it in `leaveNode()`.
+
+### `PHPFileBuilder::save()` links parents a second time
+
+The traverser does not visit nodes that visitors add to the tree (an inserted method, property or import). After the traversal those nodes have no `parent`, and the `Printer` needs it for the whole tree. `save()` therefore runs a separate `ParentConnectingVisitor` over the new tree before printing it.
