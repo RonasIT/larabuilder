@@ -27,7 +27,7 @@ trait NodeTraverserTestTrait
         return (new ParserFactory())->createForHostVersion()->parse($code);
     }
 
-    protected function findNodes(array $tree): array
+    protected function getAllNodes(array $tree): array
     {
         return (new NodeFinder())->find($tree, fn () => true);
     }
@@ -35,7 +35,7 @@ trait NodeTraverserTestTrait
     protected function countNodesWithParent(array $tree): int
     {
         return count(array_filter(
-            $this->findNodes($tree),
+            $this->getAllNodes($tree),
             fn (Node $node) => $node->getAttribute(StatementAttributeEnum::Parent->value) !== null,
         ));
     }

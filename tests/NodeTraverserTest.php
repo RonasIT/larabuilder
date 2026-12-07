@@ -30,7 +30,7 @@ class NodeTraverserTest extends TestCase
 
         // every node of the new tree except the root statement has a parent, the original tree stays untouched
         $this->assertSame(0, $this->countNodesWithParent($oldTree));
-        $this->assertSame(count($this->findNodes($newTree)) - 1, $this->countNodesWithParent($newTree));
+        $this->assertSame(count($this->getAllNodes($newTree)) - 1, $this->countNodesWithParent($newTree));
     }
 
     public function testParentsAreLinkedAfterRemovingNodeByAnotherVisitor(): void
@@ -55,6 +55,6 @@ class NodeTraverserTest extends TestCase
         $newTree = $traverser->traverse($oldTree);
 
         $this->assertSame(0, $this->countNodesWithParent($oldTree));
-        $this->assertSame(count($this->findNodes($newTree)) - 1, $this->countNodesWithParent($newTree));
+        $this->assertSame(count($this->getAllNodes($newTree)) - 1, $this->countNodesWithParent($newTree));
     }
 }
