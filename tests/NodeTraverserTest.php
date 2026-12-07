@@ -2,25 +2,19 @@
 
 namespace RonasIT\Larabuilder\Tests;
 
-use PhpParser\Node;
-use PhpParser\NodeFinder;
-use PhpParser\NodeVisitor\CloningVisitor;
-use PhpParser\NodeVisitorAbstract;
-use PhpParser\ParserFactory;
-use RonasIT\Larabuilder\Contracts\NeedsParentNodeContract;
 use RonasIT\Larabuilder\Enums\StatementAttributeEnum;
-use RonasIT\Larabuilder\NodeTraverser;
+use RonasIT\Larabuilder\Tests\Support\Traits\NodeTraverserTestTrait;
 
 class NodeTraverserTest extends TestCase
 {
+    use NodeTraverserTestTrait;
+
     protected const string CODE = '<?php class Foo { public function bar(): int { return 1; } public function baz(): int { return 2; } }';
 
     public function testParentsAreNotLinkedWithoutContract(): void
     {
-        $oldTree = $this->parse();
-        $newTree = $this->traverse($oldTree, new class extends NodeVisitorAbstract
-        {
-        });
+        $oldTree = $this->parse(self::CODE);
+        $newTree = $this->makeTraverser($this->makeVisitor())->traverse($oldTree);
 
         $this->assertSame(0, $this->countNodesWithParent($oldTree));
         $this->assertSame(0, $this->countNodesWithParent($newTree));
@@ -28,8 +22,8 @@ class NodeTraverserTest extends TestCase
 
     public function testParentsAreLinkedInNewTreeOnly(): void
     {
-        $oldTree = $this->parse();
-        $newTree = $this->traverse($oldTree, $this->makeVisitorWithContract());
+        $oldTree = $this->parse(self::CODE);
+        $newTree = $this->makeTraverser($this->makeVisitorWithContract())->traverse($oldTree);
 
         $newNodes = $this->findNodes($newTree);
 
@@ -48,15 +42,7 @@ class NodeTraverserTest extends TestCase
 
     public function testParentsAreLinkedAfterRemovingNodeByAnotherVisitor(): void
     {
-        $removeMethod = new class extends NodeVisitorAbstract implements NeedsParentNodeContract
-        {
-            public function leaveNode(Node $node): ?int
-            {
-                return ($node instanceof Node\Stmt\ClassMethod && $node->name->name === 'bar') ? NodeTraverser::REMOVE_NODE : null;
-            }
-        };
-
-        $newTree = $this->traverse($this->parse(), $removeMethod);
+        $newTree = $this->makeTraverser($this->makeMethodRemovingVisitor('bar'))->traverse($this->parse(self::CODE));
 
         $classNode = $newTree[0];
 
@@ -68,52 +54,14 @@ class NodeTraverserTest extends TestCase
 
     public function testTraverseKeepsVisitors(): void
     {
-        $traverser = new NodeTraverser();
+        $traverser = $this->makeTraverser($this->makeVisitorWithContract());
 
-        $traverser->addVisitor($this->makeVisitorWithContract());
-        $traverser->addVisitor(new CloningVisitor());
+        $traverser->traverse($this->parse(self::CODE));
 
-        $traverser->traverse($this->parse());
-
-        $oldTree = $this->parse();
+        $oldTree = $this->parse(self::CODE);
         $newTree = $traverser->traverse($oldTree);
 
         $this->assertSame(0, $this->countNodesWithParent($oldTree));
         $this->assertSame(count($this->findNodes($newTree)) - 1, $this->countNodesWithParent($newTree));
-    }
-
-    protected function makeVisitorWithContract(): NodeVisitorAbstract
-    {
-        return new class extends NodeVisitorAbstract implements NeedsParentNodeContract
-        {
-        };
-    }
-
-    protected function parse(): array
-    {
-        return (new ParserFactory())->createForHostVersion()->parse(self::CODE);
-    }
-
-    protected function traverse(array $tree, NodeVisitorAbstract $visitor): array
-    {
-        $traverser = new NodeTraverser();
-
-        $traverser->addVisitor($visitor);
-        $traverser->addVisitor(new CloningVisitor());
-
-        return $traverser->traverse($tree);
-    }
-
-    protected function findNodes(array $tree): array
-    {
-        return (new NodeFinder())->find($tree, fn () => true);
-    }
-
-    protected function countNodesWithParent(array $tree): int
-    {
-        return count(array_filter(
-            $this->findNodes($tree),
-            fn (Node $node) => $node->getAttribute(StatementAttributeEnum::Parent->value) !== null,
-        ));
     }
 }
