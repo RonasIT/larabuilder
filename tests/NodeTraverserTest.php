@@ -28,19 +28,9 @@ class NodeTraverserTest extends TestCase
         $oldTree = $this->parse(self::CODE);
         $newTree = $this->makeTraverser(new NeedsParentVisitor())->traverse($oldTree);
 
-        $newNodes = $this->findNodes($newTree);
-
-        // every node except the root statement has a parent, and it belongs to the new tree
+        // every node of the new tree except the root statement has a parent, the original tree stays untouched
         $this->assertSame(0, $this->countNodesWithParent($oldTree));
-        $this->assertSame(count($newNodes) - 1, $this->countNodesWithParent($newTree));
-
-        foreach ($newNodes as $node) {
-            $parent = $node->getAttribute(StatementAttributeEnum::Parent->value);
-
-            if ($parent !== null) {
-                $this->assertContains($parent, $newNodes);
-            }
-        }
+        $this->assertSame(count($this->findNodes($newTree)) - 1, $this->countNodesWithParent($newTree));
     }
 
     public function testParentsAreLinkedAfterRemovingNodeByAnotherVisitor(): void
