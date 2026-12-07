@@ -2,7 +2,6 @@
 
 namespace RonasIT\Larabuilder\Visitors;
 
-use Illuminate\Support\Arr;
 use PhpParser\Node;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\Enum_;
@@ -12,7 +11,6 @@ use PhpParser\NodeVisitorAbstract;
 use RonasIT\Larabuilder\Contracts\InsertNodeContract;
 use RonasIT\Larabuilder\Contracts\RemoveNodeContract;
 use RonasIT\Larabuilder\Contracts\UpdateNodeContract;
-use RonasIT\Larabuilder\Enums\StatementAttributeEnum;
 use RonasIT\Larabuilder\Exceptions\InvalidStructureTypeException;
 use RonasIT\Larabuilder\Support\NodeInserter;
 
@@ -72,8 +70,6 @@ abstract class AbstractNodeVisitor extends NodeVisitorAbstract
                 if ($this->shouldUpdateNode($stmt)) {
                     $this->updateNode($stmt);
 
-                    $this->linkParents($stmt);
-
                     return $node;
                 }
             }
@@ -97,23 +93,7 @@ abstract class AbstractNodeVisitor extends NodeVisitorAbstract
         if ($this->shouldInsertNode($stmts)) {
             $this->nodeInserter ??= new NodeInserter();
 
-            $newNode = $this->getInsertableNode();
-
-            $this->linkParents($newNode);
-
-            $this->nodeInserter->insertNode($stmts, $newNode);
-        }
-    }
-
-    protected function linkParents(Node $parent): void
-    {
-        foreach ($parent->getSubNodeNames() as $name) {
-            foreach (Arr::wrap($parent->$name) as $child) {
-                if ($child instanceof Node) {
-                    $child->setAttribute(StatementAttributeEnum::Parent->value, $parent);
-                    $this->linkParents($child);
-                }
-            }
+            $this->nodeInserter->insertNode($stmts, $this->getInsertableNode());
         }
     }
 }

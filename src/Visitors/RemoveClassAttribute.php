@@ -4,10 +4,15 @@ namespace RonasIT\Larabuilder\Visitors;
 
 use PhpParser\Node;
 use PhpParser\Node\Attribute;
+use PhpParser\Node\AttributeGroup;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\Nop;
+use PhpParser\NodeVisitor;
+use RonasIT\Larabuilder\Contracts\NeedsParentNodeContract;
+use RonasIT\Larabuilder\Contracts\RemoveNodeContract;
+use RonasIT\Larabuilder\Enums\StatementAttributeEnum;
 
-class RemoveClassAttribute extends AbstractNodeVisitor
+class RemoveClassAttribute extends AbstractNodeVisitor implements NeedsParentNodeContract, RemoveNodeContract
 {
     protected array $allowedParentNodesTypes = [
         Class_::class,
@@ -20,32 +25,33 @@ class RemoveClassAttribute extends AbstractNodeVisitor
         $this->attributeName = strtolower(class_basename($attributeName));
     }
 
-    protected function modify(Node $node): Node
+    public function leaveNode(Node $node): Node|int
     {
-        /** @var Class_ $node */
-        $this->removeMatchingAttributes($node);
+        if ($node instanceof AttributeGroup && empty($node->attrs)) {
+            $class = $node->getAttribute(StatementAttributeEnum::Parent->value);
 
-        return $node;
-    }
-
-    protected function removeMatchingAttributes(Class_ $node): void
-    {
-        foreach ($node->attrGroups as $key => $attrGroup) {
-            if ($attrGroup instanceof Nop) {
-                continue;
-            }
-
-            $attrGroup->attrs = array_filter($attrGroup->attrs, fn (Attribute $attr) => strtolower($attr->name->getLast()) !== $this->attributeName);
-
-            if (empty($attrGroup->attrs)) {
-                // Nop avoids leftover `#[]` and keeps original blank lines in a named class (full removal shifts token offsets in Printer),
+            if ($class instanceof Class_) {
+                // Nop keeps original blank lines in a named class (full removal shifts token offsets in Printer),
                 // but leaves a double space in `new  class`
-                if ($node->isAnonymous()) {
-                    unset($node->attrGroups[$key]);
-                } else {
-                    $node->attrGroups[$key] = new Nop();
-                }
+                return ($class->isAnonymous()) ? NodeVisitor::REMOVE_NODE : new Nop();
             }
         }
+
+        return parent::leaveNode($node);
+    }
+
+    public function shouldRemoveNode(Node $node): bool
+    {
+        return $node instanceof Attribute
+            && strtolower($node->name->getLast()) === $this->attributeName
+            && $this->isClassAttribute($node);
+    }
+
+    protected function isClassAttribute(Attribute $attribute): bool
+    {
+        $group = $attribute->getAttribute(StatementAttributeEnum::Parent->value);
+        $parent = $group?->getAttribute(StatementAttributeEnum::Parent->value);
+
+        return $parent instanceof Class_;
     }
 }

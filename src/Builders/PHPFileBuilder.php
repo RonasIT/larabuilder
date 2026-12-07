@@ -3,7 +3,9 @@
 namespace RonasIT\Larabuilder\Builders;
 
 use PhpParser\Error;
+use PhpParser\NodeTraverser as BaseNodeTraverser;
 use PhpParser\NodeVisitor\CloningVisitor;
+use PhpParser\NodeVisitor\ParentConnectingVisitor;
 use PhpParser\ParserFactory;
 use RonasIT\Larabuilder\DTO\MethodParamsList;
 use RonasIT\Larabuilder\Enums\AccessModifierEnum;
@@ -135,6 +137,9 @@ class PHPFileBuilder
 
         $oldSyntaxTree = $this->syntaxTree;
         $newSyntaxTree = $this->traverser->traverse($this->syntaxTree);
+
+        // Nodes added by visitors are not traversed, so the Printer gets parents linked over the whole new tree
+        new BaseNodeTraverser(new ParentConnectingVisitor())->traverse($newSyntaxTree);
 
         $fileContent = new Printer()->printFormatPreserving($newSyntaxTree, $oldSyntaxTree, $this->oldTokens);
 

@@ -807,6 +807,20 @@ class PHPFileBuilderTest extends TestCase
             ->save();
     }
 
+    public function testRemoveClassAttributeKeepsSameAttributeOnMembers(): void
+    {
+        $file = $this->generateOriginalStructurePath('class_with_same_attribute_on_members.php');
+
+        $this->mockNativeFunction(
+            'RonasIT\Larabuilder\Builders',
+            $this->callFilePutContent($file, 'class_with_same_attribute_on_members_class_attribute_removed.php'),
+        );
+
+        new PHPFileBuilder($file)
+            ->removeClassAttribute('MyAttribute')
+            ->save();
+    }
+
     public function testRemoveClassAttributeFromGroupedAttributes(): void
     {
         $file = $this->generateOriginalStructurePath('class_with_grouped_attributes.php');
